@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Aviator Demo</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    background: radial-gradient(ellipse at top, #1a0b3d 0%, #0a0420 50%, #000 100%);
+    color:#fff; min-height:100vh; overflow-x:hidden;
+  }
+  .header {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:12px 16px;
+    background:linear-gradient(90deg,#1b0a45,#3a0d6b);
+    border-bottom:2px solid #ff2d75;
+    box-shadow:0 4px 20px rgba(255,45,117,.4);
+  }
+  .logo { font-size:24px; font-weight:900; letter-spacing:2px;
+    background:linear-gradient(90deg,#ff2d75,#ffb300,#00e5ff);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .balance { background:linear-gradient(135deg,#00c853,#64dd17); padding:8px 16px;
+    border-radius:30px; font-weight:800; font-size:16px; color:#04210f;
+    box-shadow:0 0 15px rgba(100,221,23,.6); }
+  .history { display:flex; gap:6px; padding:10px 12px; overflow-x:auto; background:rgba(0,0,0,.4); }
+  .pill { padding:4px 12px; border-radius:20px; font-size:13px; font-weight:700; white-space:nowrap; }
+  .pill.low { background:#1e88e5; box-shadow:0 0 8px #1e88e5; }
+  .pill.mid { background:#8e24aa; box-shadow:0 0 8px #8e24aa; }
+  .pill.high { background:#ff2d75; box-shadow:0 0 8px #ff2d75; }
+  .game-box {
+    position:relative; margin:12px; height:300px; border-radius:20px; overflow:hidden;
+    background:linear-gradient(180deg,#0d1b4d 0%,#1a0b3d 60%,#2a0845 100%);
+    border:2px solid #00e5ff; box-shadow:0 0 30px rgba(0,229,255,.5), inset 0 0 40px rgba(0,0,0,.6);
+  }
+  canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .multiplier {
+    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+    font-size:64px; font-weight:900; z-index:5; text-shadow:0 0 25px currentColor;
+    transition:color .2s;
+  }
+  .multiplier.waiting { color:#ffb300; font-size:28px; }
+  .multiplier.flying { color:#fff; }
+  .multiplier.crashed { color:#ff1744; }
+  .status { position:absolute; bottom:10px; width:100%; text-align:center; font-size:14px;
+    color:#aee; z-index:5; letter-spacing:1px; }
+  .panel { margin:12px; padding:16px; border-radius:20px;
+    background:linear-gradient(145deg,#1b0a45,#2d0f63);
+    border:2px solid #ff2d75; box-shadow:0 0 25px rgba(255,45,117,.35); }
+  .row { display:flex; gap:8px; margin-bottom:12px; }
+  .row input { flex:1; padding:12px; font-size:18px; font-weight:800; text-align:center;
+    background:#0a0420; color:#ffb300; border:2px solid #ffb300; border-radius:12px; outline:none; }
+  .quick { display:flex; gap:6px; margin-bottom:12px; }
+  .quick button { flex:1; padding:8px; border:none; border-radius:10px; font-weight:700;
+    background:linear-gradient(135deg,#3a0d6b,#6a1b9a); color:#fff; border:1px solid #b388ff; }
+  .main-btn { width:100%; padding:18px; font-size:22px; font-weight:900; border:none;
+    border-radius:16px; color:#fff; letter-spacing:1px; cursor:pointer;
+    transition:transform .1s; }
+  .main-btn:active { transform:scale(.97); }
+  .btn-bet { background:linear-gradient(135deg,#00c853,#00e676); box-shadow:0 0 25px rgba(0,230,118,.7); color:#04210f; }
+  .btn-cash { background:linear-gradient(135deg,#ff6d00,#ffb300); box-shadow:0 0 25px rgba(255,179,0,.8); color:#2a1400; animation:pulse .7s infinite; }
+  .btn-wait { background:linear-gradient(135deg,#455a64,#607d8b); color:#cfd8dc; }
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.03)} }
+  .auto { display:flex; align-items:center; justify-content:space-between; margin-top:12px;
+    font-size:14px; color:#d1c4e9; }
+  .auto input { width:80px; padding:6px; text-align:center; background:#0a0420; color:#00e5ff;
+    border:1px solid #00e5ff; border-radius:8px; font-weight:700; }
+  .toast { position:fixed; top:80px; left:50%; transform:translateX(-50%) translateY(-100px);
+    padding:14px 28px; border-radius:30px; font-weight:800; font-size:18px; z-index:99;
+    transition:transform .4s; }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+  .toast.win { background:linear-gradient(135deg,#00c853,#64dd17); color:#04210f; box-shadow:0 0 30px #64dd17; }
+  .toast.lose { background:linear-gradient(135deg,#d50000,#ff1744); box-shadow:0 0 30px #ff1744; }
+  .reset { display:block; margin:10px auto 20px; background:none; border:1px solid #666;
+    color:#999; padding:8px 20px; border-radius:20px; font-size:12px; }
+  .demo-tag { text-align:center; font-size:11px; color:#ff8a80; padding-bottom:10px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">✈ AVIATOR</div>
+  <div class="balance">💰 <span id="balance">1000</span></div>
+</div>
+
+<div class="history" id="history"></div>
+
+<div class="game-box">
+  <canvas id="cv"></canvas>
+  <div class="multiplier waiting" id="mult">ዙር እየተዘጋጀ...</div>
+  <div class="status" id="status"></div>
+</div>
+
+<div class="panel">
+  <div class="row">
+    <input type="number" id="bet" value="10" min="1" inputmode="numeric">
+  </div>
+  <div class="quick">
+    <button onclick="setBet(10)">10</button>
+    <button onclick="setBet(50)">50</button>
+    <button onclick="setBet(100)">100</button>
+    <button onclick="setBet(500)">500</button>
+  </div>
+  <button class="main-btn btn-bet" id="mainBtn" onclick="mainAction()">ተወራረድ</button>
+  <div class="auto">
+    <span>🤖 Auto cash out በ:</span>
+    <span><input type="number" id="autoCash" value="2.00" step="0.1" min="1.1"> x</span>
+  </div>
+</div>
+
+<div class="demo-tag">⚠ DEMO - ምናባዊ ነጥብ ብቻ፣ እውነተኛ ገንዘብ አይደለም</div>
+<button class="reset" onclick="resetAll()">ነጥብ መልስ (1000)</button>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+let W, H;
+function resize(){ W = cv.width = cv.offsetWidth * devicePixelRatio; H = cv.height = cv.offsetHeight * devicePixelRatio; }
+resize(); window.addEventListener('resize', resize);
+
+let balance = parseInt(localStorage.getItem('av_balance') || '1000');
+let history = JSON.parse(localStorage.getItem('av_history') || '[]');
+let state = 'waiting'; // waiting | flying | crashed
+let mult = 1.0, crashPoint = 2, startTime = 0;
+let myBet = 0, hasBet = false, cashed = false, queuedBet = false;
+let countdown = 5;
+let points = [];
+let stars = Array.from({length:60}, () => ({x:Math.random(), y:Math.random(), s:Math.random()*2+0.5, t:Math.random()*6}));
+
+const $ = id => document.getElementById(id);
+
+function save(){ localStorage.setItem('av_balance', balance); localStorage.setItem('av_history', JSON.stringify(history.slice(0,30))); }
+function updateUI(){ $('balance').textContent = Math.floor(balance); renderHistory(); }
+function renderHistory(){
+  $('history').innerHTML = history.slice(0,20).map(h => {
+    const c = h < 2 ? 'low' : h < 10 ? 'mid' : 'high';
+    return `<span class="pill ${c}">${h.toFixed(2)}x</span>`;
+  }).join('');
+}
+function setBet(v){ $('bet').value = v; }
+function toast(msg, type){
+  const t = $('toast'); t.textContent = msg; t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// Crash point: house edge ~3%
+function genCrash(){
+  const r = Math.random();
+  if (r < 0.03) return 1.00;
+  return Math.max(1.00, Math.floor((0.97 / (1 - r)) * 100) / 100);
+}
+
+function mainAction(){
+  const btn = $('mainBtn');
+  if (state === 'waiting' && !hasBet && !queuedBet) {
+    const b = parseInt($('bet').value);
+    if (!b || b < 1) return toast('ትክክለኛ መጠን አስገባ', 'lose');
+    if (b > balance) return toast('በቂ ነጥብ የለም', 'lose');
+    myBet = b; balance -= b; hasBet = true; cashed = false;
+    updateUI(); save();
+    btn.textContent = 'ውርርድ ተይዟል ✓'; btn.className = 'main-btn btn-wait';
+  } else if (state === 'flying' && hasBet && !cashed) {
+    cashOut();
+  } else if (state === 'flying' && !hasBet) {
+    toast('ለቀጣዩ ዙር ጠብቅ', 'lose');
+  }
+}
+
+function cashOut(){
+  if (!hasBet || cashed || state !== 'flying') return;
+  cashed = true;
+  const win = Math.floor(myBet * mult);
+  balance += win; save(); updateUI();
+  toast(`🎉 አሸነፍክ! +${win - myBet} (${mult.toFixed(2)}x)`, 'win');
+  const btn = $('mainBtn'); btn.textContent = `ወጥተሃል ${mult.toFixed(2)}x`; btn.className = 'main-btn btn-wait';
+}
+
+function startWaiting(){
+  state = 'waiting'; countdown = 5; points = []; mult = 1.0;
+  hasBet = false; cashed = false;
+  const m = $('mult'); m.className = 'multiplier waiting';
+  const btn = $('mainBtn'); btn.textContent = 'ተወራረድ'; btn.className = 'main-btn btn-bet';
+  const tick = setInterval(() => {
+    countdown--;
+    if (countdown <= 0) { clearInterval(tick); startFlight(); }
+    else m.textContent = `ዙሩ በ ${countdown} ሰከንድ ይጀምራል`;
+  }, 1000);
+  m.textContent = `ዙሩ በ ${countdown} ሰከንድ ይጀምራል`;
+  $('status').textContent = 'ውርርድህን አስቀምጥ';
+}
+
+function startFlight(){
+  state = 'flying'; crashPoint = genCrash(); startTime = performance.now();
+  $('mult').className = 'multiplier flying';
+  $('status').textContent = '';
+  if (hasBet) { const b = $('mainBtn'); b.textContent = 'አውጣ 💸'; b.className = 'main-btn btn-cash'; }
+  else { const b = $('mainBtn'); b.textContent = 'ለቀጣዩ ዙር ጠብቅ'; b.className = 'main-btn btn-wait'; }
+}
+
+function crash(){
+  state = 'crashed';
+  history.unshift(crashPoint); save();
+  const m = $('mult'); m.className = 'multiplier crashed'; m.textContent = `በረረ! ${crashPoint.toFixed(2)}x`;
+  if (hasBet && !cashed) toast(`😢 ጠፋ -${myBet}`, 'lose');
+  updateUI();
+  setTimeout(startWaiting, 3000);
+}
+
+function draw(now){
+  ctx.clearRect(0, 0, W, H);
+  // stars
+  stars.forEach(s => {
+    const a = 0.4 + 0.6 * Math.abs(Math.sin(now/800 + s.t));
+    ctx.fillStyle = `rgba(255,255,255,${a})`;
+    ctx.beginPath(); ctx.arc(s.x*W, s.y*H, s.s*devicePixelRatio, 0, 7); ctx.fill();
+  });
+
+  if (state === 'flying') {
+    const t = (now - startTime) / 1000;
+    mult = Math.pow(Math.E, 0.065 * t * (1 + t * 0.04));
+    if (mult >= crashPoint) { mult = crashPoint; crash(); }
+    $('mult').textContent = mult.toFixed(2) + 'x';
+    const ac = parseFloat($('autoCash').value);
+    if (hasBet && !cashed && ac >= 1.1 && mult >= ac) cashOut();
+    const px = Math.min(0.12 + t * 0.07, 0.82) * W;
+    const py = H - Math.min(0.1 + (mult - 1) * 0.12, 0.8) * H;
+    points.push({x:px, y:py});
+  }
+
+  if (points.length > 1) {
+    // filled area
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, 'rgba(255,45,117,.55)'); g.addColorStop(1, 'rgba(255,45,117,0)');
+    ctx.beginPath(); ctx.moveTo(points[0].x, H);
+    points.forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.lineTo(points[points.length-1].x, H); ctx.closePath();
+    ctx.fillStyle = g; ctx.fill();
+    // line
+    ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y);
+    points.forEach(p => ctx.lineTo(p.x, p.y));
+    ctx.strokeStyle = '#ff2d75'; ctx.lineWidth = 4 * devicePixelRatio;
+    ctx.shadowColor = '#ff2d75'; ctx.shadowBlur = 20; ctx.stroke(); ctx.shadowBlur = 0;
+  }
+
+  if (state === 'flying' && points.length > 1) {
+    const p = points[points.length-1], q = points[Math.max(0, points.length-6)];
+    drawPlane(p.x, p.y, Math.atan2(p.y - q.y, p.x - q.x));
+  }
+  if (state === 'crashed' && points.length) {
+    const p = points[points.length-1];
+    ctx.font = `${40*devicePixelRatio}px serif`; ctx.fillText('💥', p.x - 20*devicePixelRatio, p.y);
+  }
+  requestAnimationFrame(draw);
+}
+
+function drawPlane(x, y, ang){
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  const s = devicePixelRatio * 1.2;
+  ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 20;
+  // body
+  ctx.fillStyle = '#e53935'; ctx.beginPath();
+  ctx.moveTo(30*s, 0); ctx.lineTo(-20*s, -8*s); ctx.lineTo(-28*s, 0); ctx.lineTo(-20*s, 8*s); ctx.closePath(); ctx.fill();
+  // wings
+  ctx.fillStyle = '#ff8a80'; ctx.beginPath();
+  ctx.moveTo(5*s, 0); ctx.lineTo(-12*s, -24*s); ctx.lineTo(-18*s, -24*s); ctx.lineTo(-8*s, 0); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(5*s, 0); ctx.lineTo(-12*s, 24*s); ctx.lineTo(-18*s, 24*s); ctx.lineTo(-8*s, 0); ctx.closePath(); ctx.fill();
+  // tail
+  ctx.fillStyle = '#b71c1c'; ctx.beginPath();
+  ctx.moveTo(-20*s, 0); ctx.lineTo(-30*s, -12*s); ctx.lineTo(-27*s, 0); ctx.closePath(); ctx.fill();
+  // cockpit
+  ctx.fillStyle = '#00e5ff'; ctx.beginPath(); ctx.ellipse(10*s, -2*s, 7*s, 4*s, 0, 0, 7); ctx.fill();
+  ctx.shadowBlur = 0;
+  // propeller
+  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3*devicePixelRatio;
+  ctx.beginPath(); ctx.moveTo(32*s, -14*s*Math.sin(performance.now()/40)); ctx.lineTo(32*s, 14*s*Math.sin(performance.now()/40)); ctx.stroke();
+  ctx.restore();
+}
+
+function resetAll(){ balance = 1000; save(); updateUI(); toast('ነጥብ ወደ 1000 ተመልሷል', 'win'); }
+
+updateUI(); startWaiting(); requestAnimationFrame(draw);
+</script>
+</body>
+</html>
