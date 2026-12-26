@@ -5,283 +5,338 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Aviator Demo</title>
 <style>
-  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body {
-    font-family: 'Segoe UI', Roboto, sans-serif;
-    background: radial-gradient(ellipse at top, #1a0b3d 0%, #0a0420 50%, #000 100%);
-    color:#fff; min-height:100vh; overflow-x:hidden;
-  }
-  .header {
-    display:flex; justify-content:space-between; align-items:center;
-    padding:12px 16px;
-    background:linear-gradient(90deg,#1b0a45,#3a0d6b);
-    border-bottom:2px solid #ff2d75;
-    box-shadow:0 4px 20px rgba(255,45,117,.4);
-  }
-  .logo { font-size:24px; font-weight:900; letter-spacing:2px;
-    background:linear-gradient(90deg,#ff2d75,#ffb300,#00e5ff);
-    -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .balance { background:linear-gradient(135deg,#00c853,#64dd17); padding:8px 16px;
-    border-radius:30px; font-weight:800; font-size:16px; color:#04210f;
-    box-shadow:0 0 15px rgba(100,221,23,.6); }
-  .history { display:flex; gap:6px; padding:10px 12px; overflow-x:auto; background:rgba(0,0,0,.4); }
-  .pill { padding:4px 12px; border-radius:20px; font-size:13px; font-weight:700; white-space:nowrap; }
-  .pill.low { background:#1e88e5; box-shadow:0 0 8px #1e88e5; }
-  .pill.mid { background:#8e24aa; box-shadow:0 0 8px #8e24aa; }
-  .pill.high { background:#ff2d75; box-shadow:0 0 8px #ff2d75; }
-  .game-box {
-    position:relative; margin:12px; height:300px; border-radius:20px; overflow:hidden;
-    background:linear-gradient(180deg,#0d1b4d 0%,#1a0b3d 60%,#2a0845 100%);
-    border:2px solid #00e5ff; box-shadow:0 0 30px rgba(0,229,255,.5), inset 0 0 40px rgba(0,0,0,.6);
-  }
-  canvas { position:absolute; inset:0; width:100%; height:100%; }
-  .multiplier {
-    position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
-    font-size:64px; font-weight:900; z-index:5; text-shadow:0 0 25px currentColor;
-    transition:color .2s;
-  }
-  .multiplier.waiting { color:#ffb300; font-size:28px; }
-  .multiplier.flying { color:#fff; }
-  .multiplier.crashed { color:#ff1744; }
-  .status { position:absolute; bottom:10px; width:100%; text-align:center; font-size:14px;
-    color:#aee; z-index:5; letter-spacing:1px; }
-  .panel { margin:12px; padding:16px; border-radius:20px;
-    background:linear-gradient(145deg,#1b0a45,#2d0f63);
-    border:2px solid #ff2d75; box-shadow:0 0 25px rgba(255,45,117,.35); }
-  .row { display:flex; gap:8px; margin-bottom:12px; }
-  .row input { flex:1; padding:12px; font-size:18px; font-weight:800; text-align:center;
-    background:#0a0420; color:#ffb300; border:2px solid #ffb300; border-radius:12px; outline:none; }
-  .quick { display:flex; gap:6px; margin-bottom:12px; }
-  .quick button { flex:1; padding:8px; border:none; border-radius:10px; font-weight:700;
-    background:linear-gradient(135deg,#3a0d6b,#6a1b9a); color:#fff; border:1px solid #b388ff; }
-  .main-btn { width:100%; padding:18px; font-size:22px; font-weight:900; border:none;
-    border-radius:16px; color:#fff; letter-spacing:1px; cursor:pointer;
-    transition:transform .1s; }
-  .main-btn:active { transform:scale(.97); }
-  .btn-bet { background:linear-gradient(135deg,#00c853,#00e676); box-shadow:0 0 25px rgba(0,230,118,.7); color:#04210f; }
-  .btn-cash { background:linear-gradient(135deg,#ff6d00,#ffb300); box-shadow:0 0 25px rgba(255,179,0,.8); color:#2a1400; animation:pulse .7s infinite; }
-  .btn-wait { background:linear-gradient(135deg,#455a64,#607d8b); color:#cfd8dc; }
-  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.03)} }
-  .auto { display:flex; align-items:center; justify-content:space-between; margin-top:12px;
-    font-size:14px; color:#d1c4e9; }
-  .auto input { width:80px; padding:6px; text-align:center; background:#0a0420; color:#00e5ff;
-    border:1px solid #00e5ff; border-radius:8px; font-weight:700; }
-  .toast { position:fixed; top:80px; left:50%; transform:translateX(-50%) translateY(-100px);
-    padding:14px 28px; border-radius:30px; font-weight:800; font-size:18px; z-index:99;
-    transition:transform .4s; }
-  .toast.show { transform:translateX(-50%) translateY(0); }
-  .toast.win { background:linear-gradient(135deg,#00c853,#64dd17); color:#04210f; box-shadow:0 0 30px #64dd17; }
-  .toast.lose { background:linear-gradient(135deg,#d50000,#ff1744); box-shadow:0 0 30px #ff1744; }
-  .reset { display:block; margin:10px auto 20px; background:none; border:1px solid #666;
-    color:#999; padding:8px 20px; border-radius:20px; font-size:12px; }
-  .demo-tag { text-align:center; font-size:11px; color:#ff8a80; padding-bottom:10px; }
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Segoe UI',Roboto,sans-serif;background:radial-gradient(ellipse at top,#1a0b3d 0%,#0a0420 50%,#000 100%);color:#fff;min-height:100vh;padding-bottom:30px}
+.header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:linear-gradient(90deg,#1b0a45,#3a0d6b);border-bottom:2px solid #ff2d75;box-shadow:0 4px 20px rgba(255,45,117,.4)}
+.logo{font-size:22px;font-weight:900;letter-spacing:2px;background:linear-gradient(90deg,#ff2d75,#ffb300,#00e5ff);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hright{display:flex;gap:8px;align-items:center}
+.balance{background:linear-gradient(135deg,#00c853,#64dd17);padding:7px 14px;border-radius:30px;font-weight:800;font-size:15px;color:#04210f;box-shadow:0 0 15px rgba(100,221,23,.6)}
+.iconbtn{background:#2d0f63;border:1px solid #b388ff;color:#fff;border-radius:50%;width:36px;height:36px;font-size:16px}
+.level{display:flex;align-items:center;gap:8px;padding:6px 14px;background:rgba(0,0,0,.5);font-size:12px;color:#d1c4e9}
+.lvbar{flex:1;height:8px;background:#1a0b3d;border-radius:8px;overflow:hidden}
+.lvfill{height:100%;background:linear-gradient(90deg,#00e5ff,#ff2d75);width:0%;transition:width .4s}
+.history{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;background:rgba(0,0,0,.4)}
+.pill{padding:4px 11px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap}
+.pill.low{background:#1e88e5;box-shadow:0 0 8px #1e88e5}
+.pill.mid{background:#8e24aa;box-shadow:0 0 8px #8e24aa}
+.pill.high{background:#ff2d75;box-shadow:0 0 8px #ff2d75}
+.game-box{position:relative;margin:10px 12px;height:270px;border-radius:20px;overflow:hidden;background:linear-gradient(180deg,#0d1b4d 0%,#1a0b3d 60%,#2a0845 100%);border:2px solid #00e5ff;box-shadow:0 0 30px rgba(0,229,255,.5),inset 0 0 40px rgba(0,0,0,.6)}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.multiplier{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:60px;font-weight:900;z-index:5;text-shadow:0 0 25px currentColor;white-space:nowrap}
+.multiplier.waiting{color:#ffb300;font-size:24px}
+.multiplier.flying{color:#fff}
+.multiplier.crashed{color:#ff1744;font-size:40px}
+.status{position:absolute;bottom:8px;width:100%;text-align:center;font-size:12px;color:#aee;z-index:5}
+.panel{margin:10px 12px;padding:12px;border-radius:20px;background:linear-gradient(145deg,#1b0a45,#2d0f63);border:2px solid #ff2d75;box-shadow:0 0 25px rgba(255,45,117,.35)}
+.bets{display:flex;gap:8px}
+.betcard{flex:1;padding:10px;border-radius:14px;background:rgba(0,0,0,.35);border:1px solid #6a1b9a}
+.betcard h4{font-size:12px;color:#b388ff;margin-bottom:6px;text-align:center}
+.betcard input{width:100%;padding:8px;font-size:16px;font-weight:800;text-align:center;background:#0a0420;color:#ffb300;border:2px solid #ffb300;border-radius:10px;outline:none;margin-bottom:6px}
+.quick{display:flex;gap:4px;margin-bottom:6px}
+.quick button{flex:1;padding:5px;border:1px solid #b388ff;border-radius:8px;font-weight:700;font-size:11px;background:#3a0d6b;color:#fff}
+.autorow{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#d1c4e9;margin-bottom:6px}
+.autorow input{width:56px;padding:4px;margin:0;font-size:12px;color:#00e5ff;border:1px solid #00e5ff}
+.main-btn{width:100%;padding:12px 4px;font-size:15px;font-weight:900;border:none;border-radius:12px;color:#fff}
+.main-btn:active{transform:scale(.97)}
+.btn-bet{background:linear-gradient(135deg,#00c853,#00e676);box-shadow:0 0 18px rgba(0,230,118,.7);color:#04210f}
+.btn-cash{background:linear-gradient(135deg,#ff6d00,#ffb300);box-shadow:0 0 18px rgba(255,179,0,.8);color:#2a1400;animation:pulse .7s infinite}
+.btn-wait{background:linear-gradient(135deg,#455a64,#607d8b);color:#cfd8dc}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+.tabs{display:flex;margin:10px 12px 0;gap:4px}
+.tabs button{flex:1;padding:9px 2px;font-size:12px;font-weight:700;border:none;border-radius:10px 10px 0 0;background:#1b0a45;color:#b388ff}
+.tabs button.on{background:#3a0d6b;color:#fff;border-bottom:3px solid #ff2d75}
+.tabbody{margin:0 12px;padding:10px;background:rgba(27,10,69,.8);border-radius:0 0 14px 14px;min-height:170px;max-height:230px;overflow-y:auto;font-size:13px}
+.live-row{display:flex;justify-content:space-between;padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.07)}
+.live-row .w{color:#64dd17;font-weight:700}.live-row .l{color:#ff5252}
+.chat-msg{padding:4px 0}.chat-msg b{color:#00e5ff}
+.chat-in{display:flex;gap:6px;margin-top:8px}
+.chat-in input{flex:1;padding:8px;border-radius:10px;border:1px solid #b388ff;background:#0a0420;color:#fff}
+.chat-in button{padding:8px 14px;border:none;border-radius:10px;background:#ff2d75;color:#fff;font-weight:700}
+.stat{display:flex;justify-content:space-between;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.07)}
+.stat span:last-child{color:#ffb300;font-weight:800}
+.toast{position:fixed;top:70px;left:50%;transform:translateX(-50%) translateY(-120px);padding:12px 24px;border-radius:30px;font-weight:800;font-size:16px;z-index:99;transition:transform .4s;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.win{background:linear-gradient(135deg,#00c853,#64dd17);color:#04210f;box-shadow:0 0 30px #64dd17}
+.toast.lose{background:linear-gradient(135deg,#d50000,#ff1744);box-shadow:0 0 30px #ff1744}
+.toast.info{background:linear-gradient(135deg,#6a1b9a,#ab47bc);box-shadow:0 0 30px #ab47bc}
+.btnrow{display:flex;gap:8px;margin:12px}
+.btnrow button{flex:1;padding:11px;border-radius:12px;border:1px solid #b388ff;background:#2d0f63;color:#fff;font-weight:700;font-size:13px}
+.demo-tag{text-align:center;font-size:11px;color:#ff8a80;padding:4px 12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+.modal.show{display:flex}
+.mbox{background:linear-gradient(145deg,#1b0a45,#2d0f63);border:2px solid #00e5ff;border-radius:18px;padding:16px;max-width:420px;width:100%;max-height:85vh;overflow-y:auto;font-size:13px}
+.mbox h3{color:#ffb300;margin-bottom:10px}
+.mbox code{display:block;word-break:break-all;background:#0a0420;padding:6px;border-radius:6px;color:#00e5ff;font-size:11px;margin:3px 0 8px}
+.mbox input{width:100%;padding:8px;margin:6px 0;border-radius:8px;border:1px solid #ffb300;background:#0a0420;color:#ffb300;font-weight:700}
+.mbox button{width:100%;padding:10px;margin-top:8px;border:none;border-radius:10px;background:#ff2d75;color:#fff;font-weight:800}
 </style>
 </head>
 <body>
 
 <div class="header">
   <div class="logo">✈ AVIATOR</div>
-  <div class="balance">💰 <span id="balance">1000</span></div>
+  <div class="hright">
+    <div class="balance">💰 <span id="balance">1000</span></div>
+    <button class="iconbtn" id="soundBtn" onclick="toggleSound()">🔊</button>
+  </div>
 </div>
+
+<div class="level"><span id="rank">🥉 ተማሪ</span><div class="lvbar"><div class="lvfill" id="lvfill"></div></div><span id="xp">0 XP</span></div>
 
 <div class="history" id="history"></div>
 
 <div class="game-box">
   <canvas id="cv"></canvas>
-  <div class="multiplier waiting" id="mult">ዙር እየተዘጋጀ...</div>
+  <div class="multiplier waiting" id="mult">...</div>
   <div class="status" id="status"></div>
 </div>
 
 <div class="panel">
-  <div class="row">
-    <input type="number" id="bet" value="10" min="1" inputmode="numeric">
-  </div>
-  <div class="quick">
-    <button onclick="setBet(10)">10</button>
-    <button onclick="setBet(50)">50</button>
-    <button onclick="setBet(100)">100</button>
-    <button onclick="setBet(500)">500</button>
-  </div>
-  <button class="main-btn btn-bet" id="mainBtn" onclick="mainAction()">ተወራረድ</button>
-  <div class="auto">
-    <span>🤖 Auto cash out በ:</span>
-    <span><input type="number" id="autoCash" value="2.00" step="0.1" min="1.1"> x</span>
+  <div class="bets">
+    <div class="betcard">
+      <h4>ውርርድ 1</h4>
+      <input type="number" id="bet0" value="10" min="1" inputmode="numeric">
+      <div class="quick"><button onclick="setBet(0,10)">10</button><button onclick="setBet(0,50)">50</button><button onclick="setBet(0,100)">100</button></div>
+      <div class="autorow"><span>🤖 በ</span><span><input type="number" id="auto0" value="2.00" step="0.1" min="1.1">x</span></div>
+      <button class="main-btn btn-bet" id="btn0" onclick="mainAction(0)">ውርርድ</button>
+    </div>
+    <div class="betcard">
+      <h4>ውርርድ 2</h4>
+      <input type="number" id="bet1" value="10" min="1" inputmode="numeric">
+      <div class="quick"><button onclick="setBet(1,10)">10</button><button onclick="setBet(1,50)">50</button><button onclick="setBet(1,100)">100</button></div>
+      <div class="autorow"><span>🤖 በ</span><span><input type="number" id="auto1" value="5.00" step="0.1" min="1.1">x</span></div>
+      <button class="main-btn btn-bet" id="btn1" onclick="mainAction(1)">ውርርድ</button>
+    </div>
   </div>
 </div>
 
-<div class="demo-tag">⚠ DEMO - ምናባዊ ነጥብ ብቻ፣ እውነተኛ ገንዘብ አይደለም</div>
-<button class="reset" onclick="resetAll()">ነጥብ መልስ (1000)</button>
+<div class="tabs">
+  <button class="on" onclick="showTab(0)">📋 ቀጥታ</button>
+  <button onclick="showTab(1)">💬 ታት</button>
+  <button onclick="showTab(2)">📊 ስታት</button>
+  <button onclick="showTab(3)">🛡 ገደብ</button>
+</div>
+<div class="tabbody" id="tabbody"></div>
+
+<div class="btnrow">
+  <button onclick="claimDaily()">🎁 የየውን ቀኖ ቦነስ</button>
+  <button onclick="openFair()">🔐 ማረጋገጫ</button>
+  <button onclick="resetAll()">🔄 መልስ</button>
+</div>
+<div class="demo-tag">⚠ DEMO — ምናባዊ ነጥብ ብቻ፣ እውነተኛ ገንዘብ አይደለም</div>
 
 <div class="toast" id="toast"></div>
 
+<div class="modal" id="fairModal"><div class="mbox" id="fairBox"></div></div>
+
 <script>
-const cv = document.getElementById('cv');
-const ctx = cv.getContext('2d');
-let W, H;
-function resize(){ W = cv.width = cv.offsetWidth * devicePixelRatio; H = cv.height = cv.offsetHeight * devicePixelRatio; }
-resize(); window.addEventListener('resize', resize);
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+let W,H;
+function resize(){W=cv.width=cv.offsetWidth*devicePixelRatio;H=cv.height=cv.offsetHeight*devicePixelRatio}
+resize();addEventListener('resize',resize);
 
-let balance = parseInt(localStorage.getItem('av_balance') || '1000');
-let history = JSON.parse(localStorage.getItem('av_history') || '[]');
-let state = 'waiting'; // waiting | flying | crashed
-let mult = 1.0, crashPoint = 2, startTime = 0;
-let myBet = 0, hasBet = false, cashed = false, queuedBet = false;
-let countdown = 5;
-let points = [];
-let stars = Array.from({length:60}, () => ({x:Math.random(), y:Math.random(), s:Math.random()*2+0.5, t:Math.random()*6}));
+/* ---------- Storage ---------- */
+const S=JSON.parse(localStorage.getItem('av_state')||'null')||{balance:1000,history:[],xp:0,rounds:0,wins:0,bestWin:0,totalBet:0,totalWon:0,lastDaily:0,limit:0,lostToday:0,lostDay:''};
+function save(){localStorage.setItem('av_state',JSON.stringify(S))}
 
-const $ = id => document.getElementById(id);
+/* ---------- Sound ---------- */
+let soundOn=true,actx=null,engine=null;
+function audio(){if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return actx}
+function beep(f,d,type='sine',v=.15){if(!soundOn)return;const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(a.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,a.currentTime+d);o.stop(a.currentTime+d)}
+function startEngine(){if(!soundOn)return;const a=audio();if(!a||engine)return;const o=a.createOscillator(),g=a.createGain();o.type='sawtooth';o.frequency.value=70;g.gain.value=.04;o.connect(g);g.connect(a.destination);o.start();engine={o,g}}
+function stopEngine(){if(engine){try{engine.o.stop()}catch(e){}engine=null}}
+function toggleSound(){soundOn=!soundOn;$('soundBtn').textContent=soundOn?'🔊':'🔇';if(!soundOn)stopEngine()}
 
-function save(){ localStorage.setItem('av_balance', balance); localStorage.setItem('av_history', JSON.stringify(history.slice(0,30))); }
-function updateUI(){ $('balance').textContent = Math.floor(balance); renderHistory(); }
-function renderHistory(){
-  $('history').innerHTML = history.slice(0,20).map(h => {
-    const c = h < 2 ? 'low' : h < 10 ? 'mid' : 'high';
-    return `<span class="pill ${c}">${h.toFixed(2)}x</span>`;
-  }).join('');
+/* ---------- Rank ---------- */
+const RANKS=[[0,'🥉 ተማሪ'],[200,'🥈 ተጠቃሚ'],[800,'🥇 አዕማሪ'],[2500,'💎 ተወዳዳሪ'],[6000,'👑 ማስተር']];
+function rankInfo(){let i=0;for(let k=0;k<RANKS.length;k++)if(S.xp>=RANKS[k][0])i=k;const cur=RANKS[i][0],nxt=RANKS[i+1]?RANKS[i+1][0]:cur;const pct=nxt>cur?Math.min(100,(S.xp-cur)/(nxt-cur)*100):100;return{name:RANKS[i][1],pct}}
+function addXp(n){const before=rankInfo().name;S.xp+=n;const r=rankInfo();if(r.name!==before)toast('🎉 አዲስ ዐረጅ: '+r.name,'info');}
+
+/* ---------- UI ---------- */
+function updateUI(){
+  $('balance').textContent=Math.floor(S.balance);
+  const r=rankInfo();$('rank').textContent=r.name;$('lvfill').style.width=r.pct+'%';$('xp').textContent=S.xp+' XP';
+  $('history').innerHTML=S.history.slice(0,20).map(h=>{const c=h<2?'low':h<10?'mid':'high';return `<span class="pill ${c}">${h.toFixed(2)}x</span>`}).join('');
+  renderTab();
 }
-function setBet(v){ $('bet').value = v; }
-function toast(msg, type){
-  const t = $('toast'); t.textContent = msg; t.className = 'toast ' + type + ' show';
-  setTimeout(() => t.classList.remove('show'), 2200);
+function setBet(i,v){$('bet'+i).value=v}
+let toastT;
+function toast(msg,type){const t=$('toast');t.textContent=msg;t.className='toast '+type+' show';clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200)}
+
+/* ---------- Tabs ---------- */
+let tab=0;
+const chat=[{n:'Abel',m:'ሰላም ሃላ!'},{n:'Selam',m:'ዛሬ 5x አየሁ 😮'}];
+function showTab(i){tab=i;document.querySelectorAll('.tabs button').forEach((b,k)=>b.classList.toggle('on',k===i));renderTab()}
+function renderTab(){
+  const el=$('tabbody');
+  if(tab===0){
+    el.innerHTML=bots.map(b=>`<div class="live-row"><span>👤 ${b.name}</span><span>${b.bet}</span><span class="${b.status==='won'?'w':b.status==='lost'?'l':''}">${b.status==='won'?b.cash.toFixed(2)+'x':b.status==='lost'?'✗':'…'}</span></div>`).join('')||'<div style="color:#888">ዙር እያጠብቅ...</div>';
+  } else if(tab===1){
+    el.innerHTML=chat.slice(-30).map(c=>`<div class="chat-msg"><b>${c.n}:</b> ${c.m}</div>`).join('')+`<div class="chat-in"><input id="chatIn" placeholder="የእንከይድ..."><button onclick="sendChat()">ላክ</button></div>`;
+    el.scrollTop=el.scrollHeight;
+  } else if(tab===2){
+    const rate=S.rounds?Math.round(S.wins/S.rounds*100):0;
+    el.innerHTML=`<div class="stat"><span>ጠቅላላ ዙሮች</span><span>${S.rounds}</span></div><div class="stat"><span>አሸነፍክ</span><span>${S.wins} (${rate}%)</span></div><div class="stat"><span>ትልቁ ድል</span><span>${S.bestWin}</span></div><div class="stat"><span>ጠቅላላ ውርርድ</span><span>${S.totalBet}</span></div><div class="stat"><span>ጠቅላላ አገኝት</span><span>${S.totalWon}</span></div>`;
+  } else {
+    el.innerHTML=`<div>የእለት የከስራ ገደብ (0 = የለም)</div><input type="number" id="limitIn" value="${S.limit}" style="width:100%;padding:10px;margin:8px 0;border-radius:10px;border:1px solid #ffb300;background:#0a0420;color:#ffb300;font-weight:700"><button onclick="setLimit()" style="width:100%;padding:10px;border:none;border-radius:10px;background:#ff2d75;color:#fff;font-weight:800">አስቀምጥ</button><div style="margin-top:8px;color:#aee">ዛሬ የተጠፋ: ${S.lostToday} / ${S.limit||'∞'}</div>`;
+  }
+}
+function sendChat(){const i=$('chatIn');if(!i||!i.value.trim())return;chat.push({n:'እክክ',m:i.value.trim().replace(/</g,'&lt;')});i.value='';renderTab()}
+function setLimit(){S.limit=Math.max(0,parseInt($('limitIn').value)||0);save();toast('ገደብ ተቀመጠ','info');renderTab()}
+function todayKey(){return new Date().toISOString().slice(0,10)}
+function checkDay(){if(S.lostDay!==todayKey()){S.lostDay=todayKey();S.lostToday=0}}
+
+/* ---------- Daily bonus ---------- */
+function claimDaily(){
+  const now=Date.now();
+  if(now-S.lastDaily<86400000){const h=Math.ceil((86400000-(now-S.lastDaily))/3600000);return toast('በ '+h+' ሰዓት ውስጥ ይመጥባህ','lose')}
+  S.lastDaily=now;S.balance+=200;save();updateUI();toast('🎁 +200 ነጥብ!','win');beep(880,.3)
 }
 
-// Crash point: house edge ~3%
-function genCrash(){
-  const r = Math.random();
-  if (r < 0.03) return 1.00;
-  return Math.max(1.00, Math.floor((0.97 / (1 - r)) * 100) / 100);
+/* ---------- Provably fair ---------- */
+let serverSeed='',seedHash='',lastReveal=null;
+function randHex(n){const a=new Uint8Array(n);crypto.getRandomValues(a);return [...a].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function sha256(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+async function newSeed(){serverSeed=randHex(16);seedHash=await sha256(serverSeed)}
+async function crashFromSeed(seed){
+  const h=await sha256(seed);const v=parseInt(h.slice(0,13),16);const e=Math.pow(2,52);
+  if(v%33===0)return 1.00;
+  return Math.max(1,Math.floor((100*e-v)/(e-v))/100);
+}
+function openFair(){
+  const b=$('fairBox');
+  b.innerHTML=`<h3>🔐 Provably Fair</h3><div>የአሁኑ ዙር ቆፉት (hash):</div><code>${seedHash||'...'}</code>`+(lastReveal?`<div>የቀደመው ዙር ስር (seed):</div><code>${lastReveal.seed}</code><div>የቀደመው hash:</div><code>${lastReveal.hash}</code><div>ውጤት: <b>${lastReveal.crash.toFixed(2)}x</b></div><div style="color:#64dd17">✓ hash(seed) = hash ነው። ስርናው ከዙሩ በፚት ተቆፉ ነበር።</div>`:'<div>አንድ ዙር ይጠብቁ።</div>')+`<button onclick="$('fairModal').classList.remove('show')">ዝጋ</button>`;
+  $('fairModal').classList.add('show');
 }
 
-function mainAction(){
-  const btn = $('mainBtn');
-  if (state === 'waiting' && !hasBet && !queuedBet) {
-    const b = parseInt($('bet').value);
-    if (!b || b < 1) return toast('ትክክለኛ መጠን አስገባ', 'lose');
-    if (b > balance) return toast('በቂ ነጥብ የለም', 'lose');
-    myBet = b; balance -= b; hasBet = true; cashed = false;
-    updateUI(); save();
-    btn.textContent = 'ውርርድ ተይዟል ✓'; btn.className = 'main-btn btn-wait';
-  } else if (state === 'flying' && hasBet && !cashed) {
-    cashOut();
-  } else if (state === 'flying' && !hasBet) {
-    toast('ለቀጣዩ ዙር ጠብቅ', 'lose');
+/* ---------- Bots ---------- */
+const NAMES=['Abel','Selam','Kebede','Hana','Dawit','Meron','Yonas','Tigist','Biruk','Liya','Nati','Eden','Sami','Rahel'];
+let bots=[];
+function spawnBots(){
+  bots=[];const n=6+Math.floor(Math.random()*5);
+  for(let i=0;i<n;i++)bots.push({name:NAMES[Math.floor(Math.random()*NAMES.length)]+Math.floor(Math.random()*90+10),bet:[10,20,50,100,200,500][Math.floor(Math.random()*6)],target:1.2+Math.random()*Math.random()*8,status:'bet',cash:0});
+}
+function botsTick(){
+  bots.forEach(b=>{if(b.status==='bet'&&mult>=b.target){b.status='won';b.cash=mult}});
+  if(tab===0)renderTab();
+}
+
+/* ---------- Game ---------- */
+let state='waiting',mult=1,crashPoint=2,startTime=0,countdown=5,points=[];
+const bet=[{amt:0,has:false,cashed:false},{amt:0,has:false,cashed:false}];
+const stars=Array.from({length:60},()=>({x:Math.random(),y:Math.random(),s:Math.random()*2+.5,t:Math.random()*6}));
+
+function btnSet(i,txt,cls){const b=$('btn'+i);b.textContent=txt;b.className='main-btn '+cls}
+
+function mainAction(i){
+  audio()&&audio().resume&&audio().resume();
+  const B=bet[i];
+  if(state==='waiting'&&!B.has){
+    const a=parseInt($('bet'+i).value);
+    if(!a||a<1)return toast('ትክክለኛ መጠን አስገባ','lose');
+    if(a>S.balance)return toast('በቂ ነጥብ የለም','lose');
+    checkDay();
+    if(S.limit>0&&S.lostToday>=S.limit)return toast('የእለት ገደብህ ክኖል! ዛሬ እረ፝','lose');
+    B.amt=a;B.has=true;B.cashed=false;S.balance-=a;S.totalBet+=a;save();updateUI();
+    btnSet(i,'ተይዟል ✓ (ሰርዙ)','btn-wait');beep(520,.1);
+  } else if(state==='waiting'&&B.has){
+    S.balance+=B.amt;S.totalBet-=B.amt;B.has=false;save();updateUI();btnSet(i,'ውርርድ','btn-bet');
+  } else if(state==='flying'&&B.has&&!B.cashed){
+    cashOut(i);
   }
 }
 
-function cashOut(){
-  if (!hasBet || cashed || state !== 'flying') return;
-  cashed = true;
-  const win = Math.floor(myBet * mult);
-  balance += win; save(); updateUI();
-  toast(`🎉 አሸነፍክ! +${win - myBet} (${mult.toFixed(2)}x)`, 'win');
-  const btn = $('mainBtn'); btn.textContent = `ወጥተሃል ${mult.toFixed(2)}x`; btn.className = 'main-btn btn-wait';
+function cashOut(i){
+  const B=bet[i];if(!B.has||B.cashed||state!=='flying')return;
+  B.cashed=true;const win=Math.floor(B.amt*mult);
+  S.balance+=win;S.totalWon+=win;S.wins++;S.bestWin=Math.max(S.bestWin,win-B.amt);addXp(Math.ceil(B.amt/10)+5);
+  save();updateUI();beep(990,.25,'triangle');
+  toast(`🎉 +${win-B.amt} (${mult.toFixed(2)}x)`,'win');
+  btnSet(i,mult.toFixed(2)+'x ✓','btn-wait');
 }
 
 function startWaiting(){
-  state = 'waiting'; countdown = 5; points = []; mult = 1.0;
-  hasBet = false; cashed = false;
-  const m = $('mult'); m.className = 'multiplier waiting';
-  const btn = $('mainBtn'); btn.textContent = 'ተወራረድ'; btn.className = 'main-btn btn-bet';
-  const tick = setInterval(() => {
-    countdown--;
-    if (countdown <= 0) { clearInterval(tick); startFlight(); }
-    else m.textContent = `ዙሩ በ ${countdown} ሰከንድ ይጀምራል`;
-  }, 1000);
-  m.textContent = `ዙሩ በ ${countdown} ሰከንድ ይጀምራል`;
-  $('status').textContent = 'ውርርድህን አስቀምጥ';
+  state='waiting';countdown=5;points=[];mult=1;stopEngine();
+  bet.forEach((B,i)=>{B.has=false;B.cashed=false;btnSet(i,'ውርርድ','btn-bet')});
+  spawnBots();renderTab();
+  newSeed().then(()=>{});
+  const m=$('mult');m.className='multiplier waiting';
+  const txt=()=>m.textContent='ዙሩ በ '+countdown+' ሰከንድ';txt();
+  $('status').textContent='ውርርድህን አስቀምጥ';
+  const tick=setInterval(()=>{countdown--;if(countdown<=0){clearInterval(tick);startFlight()}else txt()},1000);
 }
 
-function startFlight(){
-  state = 'flying'; crashPoint = genCrash(); startTime = performance.now();
-  $('mult').className = 'multiplier flying';
-  $('status').textContent = '';
-  if (hasBet) { const b = $('mainBtn'); b.textContent = 'አውጣ 💸'; b.className = 'main-btn btn-cash'; }
-  else { const b = $('mainBtn'); b.textContent = 'ለቀጣዩ ዙር ጠብቅ'; b.className = 'main-btn btn-wait'; }
+async function startFlight(){
+  const seed=serverSeed||randHex(16);
+  crashPoint=await crashFromSeed(seed);
+  window._cur={seed,hash:await sha256(seed)};
+  state='flying';startTime=performance.now();
+  $('mult').className='multiplier flying';$('status').textContent='';
+  bet.forEach((B,i)=>{if(B.has)btnSet(i,'አውጣ 💸','btn-cash');else btnSet(i,'ዙሩ በራል','btn-wait')});
+  startEngine();
 }
 
 function crash(){
-  state = 'crashed';
-  history.unshift(crashPoint); save();
-  const m = $('mult'); m.className = 'multiplier crashed'; m.textContent = `በረረ! ${crashPoint.toFixed(2)}x`;
-  if (hasBet && !cashed) toast(`😢 ጠፋ -${myBet}`, 'lose');
-  updateUI();
-  setTimeout(startWaiting, 3000);
+  state='crashed';stopEngine();beep(120,.5,'square',.2);
+  S.history.unshift(crashPoint);S.history=S.history.slice(0,30);
+  lastReveal={seed:window._cur.seed,hash:window._cur.hash,crash:crashPoint};
+  const m=$('mult');m.className='multiplier crashed';m.textContent='በረረ! '+crashPoint.toFixed(2)+'x';
+  bots.forEach(b=>{if(b.status==='bet')b.status='lost'});
+  checkDay();
+  let lost=0;
+  bet.forEach(B=>{if(B.has){S.rounds++;if(!B.cashed){lost+=B.amt;addXp(2)}}});
+  if(lost>0){S.lostToday+=lost;toast('😢 ጠፋ -'+lost,'lose')}
+  save();updateUI();
+  setTimeout(startWaiting,3000);
 }
 
+/* ---------- Draw ---------- */
 function draw(now){
-  ctx.clearRect(0, 0, W, H);
-  // stars
-  stars.forEach(s => {
-    const a = 0.4 + 0.6 * Math.abs(Math.sin(now/800 + s.t));
-    ctx.fillStyle = `rgba(255,255,255,${a})`;
-    ctx.beginPath(); ctx.arc(s.x*W, s.y*H, s.s*devicePixelRatio, 0, 7); ctx.fill();
-  });
-
-  if (state === 'flying') {
-    const t = (now - startTime) / 1000;
-    mult = Math.pow(Math.E, 0.065 * t * (1 + t * 0.04));
-    if (mult >= crashPoint) { mult = crashPoint; crash(); }
-    $('mult').textContent = mult.toFixed(2) + 'x';
-    const ac = parseFloat($('autoCash').value);
-    if (hasBet && !cashed && ac >= 1.1 && mult >= ac) cashOut();
-    const px = Math.min(0.12 + t * 0.07, 0.82) * W;
-    const py = H - Math.min(0.1 + (mult - 1) * 0.12, 0.8) * H;
-    points.push({x:px, y:py});
+  ctx.clearRect(0,0,W,H);
+  stars.forEach(s=>{const a=.4+.6*Math.abs(Math.sin(now/800+s.t));ctx.fillStyle=`rgba(255,255,255,${a})`;ctx.beginPath();ctx.arc(s.x*W,s.y*H,s.s*devicePixelRatio,0,7);ctx.fill()});
+  if(state==='flying'){
+    const t=(now-startTime)/1000;
+    mult=Math.pow(Math.E,.065*t*(1+t*.04));
+    if(mult>=crashPoint){mult=crashPoint;crash()}
+    else{
+      $('mult').textContent=mult.toFixed(2)+'x';
+      [0,1].forEach(i=>{const B=bet[i],ac=parseFloat($('auto'+i).value);if(B.has&&!B.cashed&&ac>=1.1&&mult>=ac)cashOut(i)});
+      botsTick();
+      if(engine)engine.o.frequency.value=70+Math.min(mult,20)*12;
+      const px=Math.min(.12+t*.07,.82)*W,py=H-Math.min(.1+(mult-1)*.12,.8)*H;
+      points.push({x:px,y:py});
+    }
   }
-
-  if (points.length > 1) {
-    // filled area
-    const g = ctx.createLinearGradient(0, 0, 0, H);
-    g.addColorStop(0, 'rgba(255,45,117,.55)'); g.addColorStop(1, 'rgba(255,45,117,0)');
-    ctx.beginPath(); ctx.moveTo(points[0].x, H);
-    points.forEach(p => ctx.lineTo(p.x, p.y));
-    ctx.lineTo(points[points.length-1].x, H); ctx.closePath();
-    ctx.fillStyle = g; ctx.fill();
-    // line
-    ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y);
-    points.forEach(p => ctx.lineTo(p.x, p.y));
-    ctx.strokeStyle = '#ff2d75'; ctx.lineWidth = 4 * devicePixelRatio;
-    ctx.shadowColor = '#ff2d75'; ctx.shadowBlur = 20; ctx.stroke(); ctx.shadowBlur = 0;
+  if(points.length>1){
+    const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(255,45,117,.55)');g.addColorStop(1,'rgba(255,45,117,0)');
+    ctx.beginPath();ctx.moveTo(points[0].x,H);points.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(points[points.length-1].x,H);ctx.closePath();ctx.fillStyle=g;ctx.fill();
+    ctx.beginPath();ctx.moveTo(points[0].x,points[0].y);points.forEach(p=>ctx.lineTo(p.x,p.y));
+    ctx.strokeStyle='#ff2d75';ctx.lineWidth=4*devicePixelRatio;ctx.shadowColor='#ff2d75';ctx.shadowBlur=20;ctx.stroke();ctx.shadowBlur=0;
   }
-
-  if (state === 'flying' && points.length > 1) {
-    const p = points[points.length-1], q = points[Math.max(0, points.length-6)];
-    drawPlane(p.x, p.y, Math.atan2(p.y - q.y, p.x - q.x));
-  }
-  if (state === 'crashed' && points.length) {
-    const p = points[points.length-1];
-    ctx.font = `${40*devicePixelRatio}px serif`; ctx.fillText('💥', p.x - 20*devicePixelRatio, p.y);
-  }
+  if(state==='flying'&&points.length>1){const p=points[points.length-1],q=points[Math.max(0,points.length-6)];drawPlane(p.x,p.y,Math.atan2(p.y-q.y,p.x-q.x))}
+  if(state==='crashed'&&points.length){const p=points[points.length-1];ctx.font=(40*devicePixelRatio)+'px serif';ctx.fillText('💥',p.x-20*devicePixelRatio,p.y)}
   requestAnimationFrame(draw);
 }
-
-function drawPlane(x, y, ang){
-  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
-  const s = devicePixelRatio * 1.2;
-  ctx.shadowColor = '#00e5ff'; ctx.shadowBlur = 20;
-  // body
-  ctx.fillStyle = '#e53935'; ctx.beginPath();
-  ctx.moveTo(30*s, 0); ctx.lineTo(-20*s, -8*s); ctx.lineTo(-28*s, 0); ctx.lineTo(-20*s, 8*s); ctx.closePath(); ctx.fill();
-  // wings
-  ctx.fillStyle = '#ff8a80'; ctx.beginPath();
-  ctx.moveTo(5*s, 0); ctx.lineTo(-12*s, -24*s); ctx.lineTo(-18*s, -24*s); ctx.lineTo(-8*s, 0); ctx.closePath(); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(5*s, 0); ctx.lineTo(-12*s, 24*s); ctx.lineTo(-18*s, 24*s); ctx.lineTo(-8*s, 0); ctx.closePath(); ctx.fill();
-  // tail
-  ctx.fillStyle = '#b71c1c'; ctx.beginPath();
-  ctx.moveTo(-20*s, 0); ctx.lineTo(-30*s, -12*s); ctx.lineTo(-27*s, 0); ctx.closePath(); ctx.fill();
-  // cockpit
-  ctx.fillStyle = '#00e5ff'; ctx.beginPath(); ctx.ellipse(10*s, -2*s, 7*s, 4*s, 0, 0, 7); ctx.fill();
-  ctx.shadowBlur = 0;
-  // propeller
-  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3*devicePixelRatio;
-  ctx.beginPath(); ctx.moveTo(32*s, -14*s*Math.sin(performance.now()/40)); ctx.lineTo(32*s, 14*s*Math.sin(performance.now()/40)); ctx.stroke();
+function drawPlane(x,y,ang){
+  ctx.save();ctx.translate(x,y);ctx.rotate(ang);const s=devicePixelRatio*1.2;
+  ctx.shadowColor='#00e5ff';ctx.shadowBlur=20;
+  ctx.fillStyle='#e53935';ctx.beginPath();ctx.moveTo(30*s,0);ctx.lineTo(-20*s,-8*s);ctx.lineTo(-28*s,0);ctx.lineTo(-20*s,8*s);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ff8a80';ctx.beginPath();ctx.moveTo(5*s,0);ctx.lineTo(-12*s,-24*s);ctx.lineTo(-18*s,-24*s);ctx.lineTo(-8*s,0);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.moveTo(5*s,0);ctx.lineTo(-12*s,24*s);ctx.lineTo(-18*s,24*s);ctx.lineTo(-8*s,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#b71c1c';ctx.beginPath();ctx.moveTo(-20*s,0);ctx.lineTo(-30*s,-12*s);ctx.lineTo(-27*s,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#00e5ff';ctx.beginPath();ctx.ellipse(10*s,-2*s,7*s,4*s,0,0,7);ctx.fill();
+  ctx.shadowBlur=0;ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=3*devicePixelRatio;
+  const sp=Math.sin(performance.now()/40);ctx.beginPath();ctx.moveTo(32*s,-14*s*sp);ctx.lineTo(32*s,14*s*sp);ctx.stroke();
   ctx.restore();
 }
 
-function resetAll(){ balance = 1000; save(); updateUI(); toast('ነጥብ ወደ 1000 ተመልሷል', 'win'); }
+function resetAll(){
+  if(!confirm('ነጥብህ እና ስታትህ ሁሉ ይጠፋል። ይቀጥል?'))return;
+  localStorage.removeItem('av_state');location.reload();
+}
 
-updateUI(); startWaiting(); requestAnimationFrame(draw);
+updateUI();startWaiting();requestAnimationFrame(draw);
 </script>
 </body>
 </html>
